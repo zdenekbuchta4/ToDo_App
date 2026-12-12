@@ -118,7 +118,10 @@ i v mobilním zobrazení (375 px).
 
 ## Omezení prostředí
 
-- Projekt není git repozitář.
+- Git: větev `main`, remote `origin` = `https://github.com/zdenekbuchta4/ToDo_App`.
+  - Commity se podepisují noreply adresou nastavenou v lokální konfiguraci repozitáře.
+  - Push se přihlašuje přes Git Credential Manager. GitHub CLI (`gh`) je nainstalované, ale nepřihlášené.
+- Netlify se na GitHub nenapojuje, nasazuje se dál ručně z `dist/`.
 - V Browser pane je zablokovaný mikrofon a uživatel tam není přihlášený ke Googlu. Diktování, synchronizace
   a Kalendář se tam otestovat nedají, testovací data se vkládají přímo do IndexedDB. Po testu je smažte
   (`indexedDB.deleteDatabase('ukoly')`, klíče `ukoly.*` v `localStorage`).
