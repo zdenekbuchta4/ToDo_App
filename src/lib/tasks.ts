@@ -1,5 +1,6 @@
 import { db, uid } from './db';
 import { todayISO } from './dates';
+import { renumber } from './order';
 import { nextOccurrence } from './recurrence';
 import type { Project, Task } from './types';
 
@@ -97,6 +98,17 @@ export async function ensureProject(name: string): Promise<Project> {
 
 export async function updateProject(id: string, patch: Partial<Project>): Promise<void> {
   await db.projects.update(id, { ...patch, updatedAt: Date.now() });
+  changed();
+}
+
+/** Uloží ruční pořadí projektů (seznam v novém pořadí); mění jen ty, kterým se pořadí změnilo. */
+export async function reorderProjects(list: Project[]): Promise<void> {
+  const changes = renumber(list);
+  if (!changes.length) return;
+  const now = Date.now();
+  await db.transaction('rw', db.projects, async () => {
+    for (const c of changes) await db.projects.update(c.id, { order: c.order, updatedAt: now });
+  });
   changed();
 }
 

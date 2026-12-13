@@ -1,5 +1,6 @@
 /** Nákupní seznam: obchody a jejich položky (synchronizují se přes Disk jako ostatní data). */
 import { db, uid } from './db';
+import { renumber } from './order';
 import { discardPhoto, storePhoto } from './photos';
 import { notifyChange } from './tasks';
 import type { ShopItem, ShopStore, TaskLink } from './types';
@@ -24,6 +25,17 @@ export async function createStore(name: string): Promise<ShopStore> {
 
 export async function updateStore(id: string, patch: Partial<ShopStore>): Promise<void> {
   await db.shopStores.update(id, { ...patch, updatedAt: Date.now() });
+  notifyChange();
+}
+
+/** Uloží ruční pořadí obchodů (seznam v novém pořadí); mění jen ty, kterým se pořadí změnilo. */
+export async function reorderStores(list: ShopStore[]): Promise<void> {
+  const changes = renumber(list);
+  if (!changes.length) return;
+  const now = Date.now();
+  await db.transaction('rw', db.shopStores, async () => {
+    for (const c of changes) await db.shopStores.update(c.id, { order: c.order, updatedAt: now });
+  });
   notifyChange();
 }
 

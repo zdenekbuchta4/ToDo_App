@@ -168,6 +168,9 @@ export const HELP: HelpSection[] = [
       {
         p: 'Po otevření projektu ho ikonou tužky přejmenujete a ikonou koše smažete. Úkoly i nákupy ze smazaného projektu zůstanou, jen budou bez projektu.',
       },
+      {
+        p: 'Pořadí projektů i obchodů v menu změníte přetažením: na počítači chyťte položku myší a posuňte ji nahoru nebo dolů, na telefonu táhněte za úchyt se šesti tečkami vlevo od názvu. Z klávesnice pořadí změníte klávesami Alt a šipka. Klepnutím na nadpis Projekty nebo Nákupy seznam sbalíte a znovu rozbalíte.',
+      },
     ],
   },
   {

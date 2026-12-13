@@ -123,6 +123,10 @@ i v mobilním zobrazení (375 px).
 - Bez toho ťuknutí na telefonu zavře klávesnici, lišta uskočí a klepnutí se ztratí.
 - Vzor dodržte u nových tlačítek u spodní lišty.
 - Spodní lišty po odeslání pole hned vyčistí a vrátí do něj fokus, takže jde psát další položku i během ukládání.
+- Projekty a obchody v menu jdou řadit přetažením (`SortableList` v `src/ui/Sortable.tsx`, pointer events: myš
+  kdekoli na položce, dotyk jen za úchyt ⠿, klávesnice Alt + šipka). Pořadí je pole `order`, přečísluje se na
+  1, 2, 3… (`src/lib/order.ts`, `reorderProjects`/`reorderStores`) a synchronizuje se. Sbalení sekcí menu je
+  v `localStorage['ukoly.navCollapsed']`, tedy zvlášť pro každé zařízení.
 - Hlasové zadávání do libovolného pole: komponenta `MicButton` (`src/ui/MicButton.tsx`, sama se skryje
   v artefaktu a bez podpory). Má ji i dialog `askText`.
 

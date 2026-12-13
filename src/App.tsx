@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { connect, isConnected } from './lib/google/auth';
 import { syncNow, useSyncState } from './lib/sync';
-import { createProject, deleteProject, updateProject } from './lib/tasks';
+import { createProject, deleteProject, reorderProjects, updateProject } from './lib/tasks';
+import { SortableList } from './ui/Sortable';
 import { hostOf } from './ui/create';
 import { toast, useEvents, useProjects, useTasks, useToasts, useToday } from './ui/hooks';
 import { QuickAdd, type QuickAddPrefill } from './ui/QuickAdd';
@@ -15,7 +16,7 @@ import { StatsView } from './ui/StatsView';
 import { askConfirm, askText, DialogHost } from './ui/dialog';
 import { ARTIFACT } from './lib/env';
 import { ProjectShopping, ShopHome, ShopItemDetail, ShopQuickAdd, StoreView, useShopItems, useShopStores } from './ui/ShoppingView';
-import { createStore, deleteStore, updateStore } from './lib/shop';
+import { createStore, deleteStore, reorderStores, updateStore } from './lib/shop';
 import { HelpView } from './ui/HelpView';
 import { stopSpeaking } from './lib/tts';
 
@@ -95,6 +96,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [openId, openItemId, settingsOpen, voiceOpen]);
 
+  const [collapsed, toggleSection] = useCollapsed();
   const project = view.kind === 'project' ? projects.find((p) => p.id === view.id) : undefined;
   const store = view.kind === 'store' ? stores.find((s) => s.id === view.id) : undefined;
 
@@ -184,7 +186,7 @@ export function App() {
           <NavItem icon="📊" label="Statistiky" active={view.kind === 'stats'} onClick={() => go({ kind: 'stats' })} />
         </nav>
         <div className="nav-head">
-          Nákupy
+          <CollapseToggle label="Nákupy" collapsed={collapsed.stores} count={stores.length} onToggle={() => toggleSection('stores')} />
           <button
             className="icon-btn small"
             title="Nový obchod"
@@ -198,19 +200,25 @@ export function App() {
         </div>
         <nav>
           <NavItem icon="🛒" label="Nákupní seznam" count={openShopCount()} active={view.kind === 'shops'} onClick={() => go({ kind: 'shops' })} />
-          {stores.map((s) => (
-            <NavItem
-              key={s.id}
-              icon={<i className="dot" style={{ background: s.color }} />}
-              label={s.name}
-              count={openShopCount(s.id)}
-              active={view.kind === 'store' && view.id === s.id}
-              onClick={() => go({ kind: 'store', id: s.id })}
+          {!collapsed.stores && (
+            <SortableList
+              label="Obchody"
+              items={stores}
+              onReorder={(next) => void reorderStores(next)}
+              render={(s) => (
+                <NavItem
+                  icon={<i className="dot" style={{ background: s.color }} />}
+                  label={s.name}
+                  count={openShopCount(s.id)}
+                  active={view.kind === 'store' && view.id === s.id}
+                  onClick={() => go({ kind: 'store', id: s.id })}
+                />
+              )}
             />
-          ))}
+          )}
         </nav>
         <div className="nav-head">
-          Projekty
+          <CollapseToggle label="Projekty" collapsed={collapsed.projects} count={projects.length} onToggle={() => toggleSection('projects')} />
           <button
             className="icon-btn small"
             title="Nový projekt"
@@ -223,16 +231,22 @@ export function App() {
           </button>
         </div>
         <nav>
-          {projects.map((p) => (
-            <NavItem
-              key={p.id}
-              icon={<i className="dot" style={{ background: p.color }} />}
-              label={p.name}
-              count={counts.byProject(p.id) + openShopCount(undefined, p.id)}
-              active={view.kind === 'project' && view.id === p.id}
-              onClick={() => go({ kind: 'project', id: p.id })}
+          {!collapsed.projects && (
+            <SortableList
+              label="Projekty"
+              items={projects}
+              onReorder={(next) => void reorderProjects(next)}
+              render={(p) => (
+                <NavItem
+                  icon={<i className="dot" style={{ background: p.color }} />}
+                  label={p.name}
+                  count={counts.byProject(p.id) + openShopCount(undefined, p.id)}
+                  active={view.kind === 'project' && view.id === p.id}
+                  onClick={() => go({ kind: 'project', id: p.id })}
+                />
+              )}
             />
-          ))}
+          )}
           {!projects.length && <p className="muted small-pad">Projekt založíte i v zadání: „#Práce“.</p>}
         </nav>
         <div className="sidebar-foot">
@@ -380,6 +394,45 @@ export function App() {
       <Toasts />
       <DialogHost />
     </div>
+  );
+}
+
+type NavSection = 'stores' | 'projects';
+const COLLAPSE_KEY = 'ukoly.navCollapsed';
+
+/** Sbalené sekce menu (pamatuje si každé zařízení zvlášť). */
+function useCollapsed(): [Record<NavSection, boolean>, (s: NavSection) => void] {
+  const [state, setState] = useState<Record<NavSection, boolean>>(() => {
+    try {
+      return { stores: false, projects: false, ...JSON.parse(localStorage.getItem(COLLAPSE_KEY) ?? '{}') };
+    } catch {
+      return { stores: false, projects: false };
+    }
+  });
+  const toggle = (s: NavSection) =>
+    setState((cur) => {
+      const next = { ...cur, [s]: !cur[s] };
+      localStorage.setItem(COLLAPSE_KEY, JSON.stringify(next));
+      return next;
+    });
+  return [state, toggle];
+}
+
+function CollapseToggle({ label, collapsed, count, onToggle }: { label: string; collapsed: boolean; count: number; onToggle: () => void }) {
+  return (
+    <button
+      className="nav-toggle"
+      onClick={onToggle}
+      aria-expanded={!collapsed}
+      aria-label={`${label} – ${collapsed ? 'rozbalit' : 'sbalit'}`}
+      title={collapsed ? 'Rozbalit' : 'Sbalit'}
+    >
+      <span className={`chev ${collapsed ? 'closed' : ''}`} aria-hidden="true">
+        ▾
+      </span>
+      {label}
+      {collapsed && count > 0 && <span className="count"> ({count})</span>}
+    </button>
   );
 }
 
