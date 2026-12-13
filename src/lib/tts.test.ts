@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { speakable, splitSentences } from './tts';
 import { HELP } from './help';
 import { parseQuickAdd } from './parse';
+import { UPCOMING_RANGES } from './settings';
 
 describe('speakable', () => {
   it('odstraní emoji a uvozovky', () => {
@@ -52,5 +53,10 @@ describe('obsah nápovědy', () => {
     const all = JSON.stringify(HELP);
     expect(all).toContain('Nákupní seznam');
     expect(all).toContain('hlasem');
+  });
+
+  it('nabízí v nápovědě stejná časová okna Nadcházejícího jako aplikace', () => {
+    const all = JSON.stringify(HELP);
+    expect(all).toContain(UPCOMING_RANGES.slice(0, -1).join(', ') + ' nebo ' + UPCOMING_RANGES.at(-1));
   });
 });

@@ -210,8 +210,10 @@ export async function pullCalendarChanges(): Promise<number> {
 // Události pro zobrazení (Dnes / Nadcházející)
 // ---------------------------------------------------------------------------
 
-export async function refreshEvents(daysBack = 1, daysAhead = 30): Promise<void> {
+export async function refreshEvents(daysBack = 1, minDaysAhead = 30): Promise<void> {
   const s = getSettings();
+  // aspoň tak daleko, kam sahá okno přehledu Nadcházející
+  const daysAhead = Math.max(minDaysAhead, (s.upcomingDays || 0) + 1);
   const from = addDays(todayISO(), -daysBack);
   const to = addDays(todayISO(), daysAhead);
   const timeMin = combine(from).toISOString();

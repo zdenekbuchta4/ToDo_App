@@ -6,3 +6,4 @@ dev-dist
 dist-artifact
 *.tsbuildinfo
 .claude/settings.local.json
+netlify-upload.zip

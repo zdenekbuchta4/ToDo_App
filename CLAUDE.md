@@ -42,6 +42,12 @@ $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";"
   (`googleClientId`).
 - Chyba `invalid_client` znamená překlep v Client ID.
 - Po nasazení se PWA aktualizuje až při dalším spuštění, případně je potřeba ji zavřít a otevřít dvakrát.
+- Při nahrávání se musí přenést i podsložka `assets/`. Jinak nová verze nejde nainstalovat a zařízení zůstanou
+  na staré. Nejspolehlivější je ZIP obsahu `dist` s lomítky `/` v cestách (`netlify-upload.zip`, je v `.gitignore`)
+  přes „Drop new files“. `Compress-Archive` z PowerShellu 5.1 ukládá `\` a nepoužívá se.
+- Netlify na bezplatném tarifu vkládá vpravo dole odznak „Powered by Netlify“ (`#nl-badge-frame`), který podle
+  tarifu nejde skrýt. `main.tsx` ho detekuje a nastaví `--host-badge`, takže spodní lišta se posune nad něj.
+  Odznak neskrývejte.
 
 ## Architektura
 

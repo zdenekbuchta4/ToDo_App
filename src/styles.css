@@ -12,7 +12,9 @@
   --p3: #2563eb;
   --radius: 12px;
   --shadow: 0 10px 30px rgba(20, 24, 40, 0.12);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* --host-badge: místo pro odznak hostingu (Netlify „Powered by“ vpravo dole), viz main.tsx */
+  --host-badge: 0px;
+  --safe-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--host-badge));
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
@@ -285,6 +287,9 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100
 
 /* statistiky */
 .stats-filters { justify-content: space-between; margin: 8px 0 12px; }
+.upcoming-filters { justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin: 8px 0 4px; }
+.upcoming-filters .seg { flex-wrap: wrap; }
+.hide-empty { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
 .tile-value { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }

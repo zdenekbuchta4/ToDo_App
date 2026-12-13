@@ -18,7 +18,14 @@ export interface Settings {
   /** Pracovní doba pro plánování do volného času. */
   workStart: string;
   workEnd: string;
+  /** Kolik dní dopředu ukazuje přehled Nadcházející. */
+  upcomingDays: number;
+  /** Nadcházející: skrýt dny, kdy nic není. */
+  upcomingHideEmpty: boolean;
 }
+
+/** Volby časového okna přehledu Nadcházející (dny). */
+export const UPCOMING_RANGES = [7, 14, 30, 60, 90] as const;
 
 const DEFAULTS: Settings = {
   googleClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
@@ -30,6 +37,8 @@ const DEFAULTS: Settings = {
   anthropicKey: '',
   workStart: '08:00',
   workEnd: '18:00',
+  upcomingDays: 14,
+  upcomingHideEmpty: false,
 };
 
 const KEY = 'ukoly.settings';

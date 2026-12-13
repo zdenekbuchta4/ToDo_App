@@ -103,7 +103,7 @@ export const HELP: HelpSection[] = [
       {
         list: [
           'Dnes: úkoly na dnešek a úkoly po termínu, spolu s dnešními událostmi z Google Kalendáře. Nahoře je souhrn dne s volným časem.',
-          'Nadcházející: úkoly a události na dalších 14 dní po jednotlivých dnech.',
+          'Nadcházející: úkoly a události po jednotlivých dnech. Nahoře zvolíte, kolik dní dopředu se má zobrazit: 7, 14, 30, 60 nebo 90. Zaškrtnutím Skrýt prázdné dny uvidíte jen dny, kdy něco máte. Úkoly s pozdějším termínem jsou dole v části Později.',
           'Všechny úkoly: všechny nedokončené úkoly.',
           'Bez projektu: úkoly, které nepatří do žádného projektu.',
           'Hotové: dokončené úkoly, odkud je můžete vrátit zpět.',

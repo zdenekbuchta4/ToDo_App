@@ -3,6 +3,7 @@ import { fold, sortTasks } from '../lib/tasks';
 import type { CalEvent, Project, Task } from '../lib/types';
 import { TaskItem } from './TaskItem';
 import { Briefing } from './Briefing';
+import { UPCOMING_RANGES, saveSettings, useSettings } from '../lib/settings';
 
 interface Common {
   tasks: Task[];
@@ -113,19 +114,48 @@ export function TodayView(props: Common) {
   );
 }
 
+/** Má den v přehledu něco k zobrazení (nehotový úkol nebo událost)? */
+function hasAgenda(tasks: Task[], events: CalEvent[], date: string): boolean {
+  return tasks.some((t) => !t.done && t.dueDate === date) || eventsOn(events, date).length > 0;
+}
+
 export function UpcomingView(props: Common) {
-  const { tasks, today, projects, onOpen } = props;
-  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i + 1));
-  const horizon = days[days.length - 1];
+  const { tasks, events, today, projects, onOpen } = props;
+  const { upcomingDays, upcomingHideEmpty } = useSettings();
+  const range = upcomingDays > 0 ? upcomingDays : 14;
+  const all = Array.from({ length: range }, (_, i) => addDays(today, i + 1));
+  const horizon = all[all.length - 1];
+  const days = upcomingHideEmpty ? all.filter((d) => hasAgenda(tasks, events, d)) : all;
   const later = tasks.filter((t) => !t.done && t.dueDate && t.dueDate > horizon).sort(sortTasks);
+
+  function setRange(r: number) {
+    saveSettings({ upcomingDays: r });
+    // události z Kalendáře se běžně stahují na 30 dní – delší okno je potřeba dotáhnout
+    if (r > 30) void import('../lib/sync').then((m) => m.syncNow());
+  }
+
   return (
     <>
+      <div className="row upcoming-filters">
+        <div className="seg" role="group" aria-label="Časové okno">
+          {UPCOMING_RANGES.map((r) => (
+            <button key={r} className={range === r ? 'on' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>
+              {r} dní
+            </button>
+          ))}
+        </div>
+        <label className="hide-empty">
+          <input type="checkbox" checked={upcomingHideEmpty} onChange={(e) => saveSettings({ upcomingHideEmpty: e.target.checked })} />
+          Skrýt prázdné dny
+        </label>
+      </div>
       {days.map((d) => (
         <section key={d}>
           <h2 className="group">{formatLongDate(d)}</h2>
           <DayTimeline {...props} date={d} />
         </section>
       ))}
+      {upcomingHideEmpty && days.length === 0 && <Empty text={`V příštích ${range} dnech nic není.`} />}
       {later.length > 0 && (
         <section>
           <h2 className="group">Později</h2>

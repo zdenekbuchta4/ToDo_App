@@ -14,7 +14,7 @@ přihlášení Googlem se synchronizují přes váš Google Disk a Google Kalend
 | Odkazy | URL v textu se uloží jako odkaz; v detailu lze přidat další; Android: **Sdílet → Úkoly** |
 | Google Kalendář | úkoly s časem se zapisují jako události (s upozorněním); přesun události v Kalendáři se promítne zpět do úkolu; události z kalendáře se zobrazují v přehledu Dnes / Nadcházející |
 | Synchronizace | telefon ↔ PC přes skrytou složku aplikace ve vašem Google Disku |
-| Přehledy | Dnes (časová osa s událostmi), Nadcházející (14 dní), Všechny, Projekty, Hotové, hledání |
+| Přehledy | Dnes (časová osa s událostmi), Nadcházející (okno 7–90 dní, volitelně bez prázdných dnů), Všechny, Projekty, Hotové, hledání |
 | Zkratky na PC | `n` nový úkol, `v` hlasem, `/` hledat, `Esc` zavřít |
 | Volitelně: Claude | s vlastním API klíčem (Nastavení) lépe rozumí volnému diktátu |
 
