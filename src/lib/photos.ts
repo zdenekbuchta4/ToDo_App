@@ -21,14 +21,17 @@ export async function resize(source: Blob, maxSide: number, quality: number): Pr
   return { blob, width, height };
 }
 
-/** Zmenší fotku (max 1600 px, JPEG), vytvoří náhled a uloží ji k úkolu. */
-export async function addPhotoToTask(taskId: string, file: Blob): Promise<string> {
+/**
+ * Zmenší fotku (max 1600 px, JPEG), vytvoří náhled a uloží ji. `ownerId` je id úkolu nebo položky
+ * nákupního seznamu; navázání fotky na vlastníka (photoIds) si dělá volající.
+ */
+export async function storePhoto(ownerId: string, file: Blob): Promise<string> {
   const full = await resize(file, MAX_SIDE, 0.82);
   const thumb = await resize(full.blob, THUMB_SIDE, 0.7);
   const id = uid();
   const meta: PhotoMeta = {
     id,
-    taskId,
+    taskId: ownerId,
     mime: 'image/jpeg',
     width: full.width,
     height: full.height,
@@ -38,6 +41,18 @@ export async function addPhotoToTask(taskId: string, file: Blob): Promise<string
     await db.photos.add(meta);
     await db.photoBlobs.put({ id, blob: full.blob, thumb: thumb.blob });
   });
+  return id;
+}
+
+/** Označí fotku jako smazanou (soubor na Disku smaže synchronizace). */
+export async function discardPhoto(photoId: string): Promise<void> {
+  await db.photos.update(photoId, { deleted: true, updatedAt: Date.now() });
+  await db.photoBlobs.delete(photoId);
+}
+
+/** Uloží fotku k úkolu. */
+export async function addPhotoToTask(taskId: string, file: Blob): Promise<string> {
+  const id = await storePhoto(taskId, file);
   const task = await db.tasks.get(taskId);
   if (task) await updateTask(taskId, { photoIds: [...task.photoIds, id] });
   return id;
@@ -50,8 +65,7 @@ export async function storeDownloadedPhoto(id: string, blob: Blob): Promise<void
 }
 
 export async function removePhoto(taskId: string, photoId: string): Promise<void> {
-  await db.photos.update(photoId, { deleted: true, updatedAt: Date.now() });
-  await db.photoBlobs.delete(photoId);
+  await discardPhoto(photoId);
   const task = await db.tasks.get(taskId);
   if (task) await updateTask(taskId, { photoIds: task.photoIds.filter((p) => p !== photoId) });
 }

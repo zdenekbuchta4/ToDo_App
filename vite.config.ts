@@ -37,6 +37,7 @@ export default defineConfig(({ mode }) => ({
           { name: 'Nový úkol hlasem', short_name: 'Hlasem', url: '/?voice=1' },
           { name: 'Nový úkol', short_name: 'Nový', url: '/?new=1' },
           { name: 'Pomodoro', short_name: 'Pomodoro', url: '/?view=focus' },
+          { name: 'Nákupní seznam', short_name: 'Nákup', url: '/?view=shops' },
         ],
       },
       workbox: {

@@ -1,4 +1,4 @@
-import type { FocusSession, Habit, PhotoMeta, Place, Project, Task } from './types';
+import type { FocusSession, Habit, PhotoMeta, Place, Project, ShopItem, ShopStore, Task } from './types';
 
 export interface SyncData {
   version: 1;
@@ -8,10 +8,12 @@ export interface SyncData {
   habits?: Habit[];
   focus?: FocusSession[];
   places?: Place[];
+  shopStores?: ShopStore[];
+  shopItems?: ShopItem[];
 }
 
 /** Synchronizované kolekce (kromě úkolů). */
-export const COLLECTIONS = ['projects', 'photos', 'habits', 'focus', 'places'] as const;
+export const COLLECTIONS = ['projects', 'photos', 'habits', 'focus', 'places', 'shopStores', 'shopItems'] as const;
 
 const TOMBSTONE_TTL = 60 * 86400_000;
 
@@ -42,6 +44,8 @@ export function mergeData(local: SyncData, remote: SyncData | null, now = Date.n
     habits: mergeById(local.habits ?? [], remote.habits ?? [], now),
     focus: mergeById(local.focus ?? [], remote.focus ?? [], now),
     places: mergeById(local.places ?? [], remote.places ?? [], now),
+    shopStores: mergeById(local.shopStores ?? [], remote.shopStores ?? [], now),
+    shopItems: mergeById(local.shopItems ?? [], remote.shopItems ?? [], now),
   };
 }
 

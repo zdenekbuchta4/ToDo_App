@@ -61,6 +61,17 @@ Tombstony úkolů se pročistí po 60 dnech při merge.
 - Starší klient, který novou kolekci nezná, ji při nahrání zahodí. Uživatele proto upozorněte, ať aktualizuje
   všechna zařízení.
 - Fotky jsou v Disku jako samostatné soubory `photo-<id>.jpg`. V `data.json` jsou jen jejich metadata.
+  `PhotoMeta.taskId` je obecné id vlastníka (úkol nebo položka nákupu). Ukládání a mazání jde přes
+  `storePhoto`/`discardPhoto` v `photos.ts`.
+
+**Nákupní seznam (`src/lib/shop.ts`, UI `src/ui/ShoppingView.tsx`).** Obchody (`shopStores`) a jejich položky
+(`shopItems`) jsou synchronizované kolekce (Dexie verze 3). Položka má popis, odkazy a fotky. Smazání obchodu
+tombstonuje i jeho položky. `splitShopText` dělí zadání „mléko a chleba, máslo“ na více položek a URL přesune
+do odkazů (testy v `shop.test.ts`). Pohledy jsou `shops` (přehled) a `store` (jeden obchod) v `App.tsx`.
+
+**Nápověda (`src/lib/help.ts`, `src/ui/HelpView.tsx`).** Strukturovaný návod je data v `HELP`. Předčítá ho
+`tts.ts` přes `speechSynthesis` po větách (zdarma, v zařízení; bez českého hlasu čte jiným). Při změně nebo
+přidání funkce **aktualizujte i nápovědu**. Příklady zadání v nápovědě ověřuje `tts.test.ts` proti `parse.ts`.
 
 **Google bez serveru (`src/lib/google/`).** Google Identity Services token model: popup a access token na 1 hodinu,
 bez refresh tokenu. Po vypršení je stav `needs-auth` a uživatel klikne „Obnovit“. Client ID zadává uživatel
@@ -103,6 +114,9 @@ i v mobilním zobrazení (375 px).
   proto mají `onPointerDown`/`onMouseDown` s `preventDefault()`.
 - Bez toho ťuknutí na telefonu zavře klávesnici, lišta uskočí a klepnutí se ztratí.
 - Vzor dodržte u nových tlačítek u spodní lišty.
+- Spodní lišty po odeslání pole hned vyčistí a vrátí do něj fokus, takže jde psát další položku i během ukládání.
+- Hlasové zadávání do libovolného pole: komponenta `MicButton` (`src/ui/MicButton.tsx`, sama se skryje
+  v artefaktu a bez podpory). Má ji i dialog `askText`.
 
 **Ukázková verze (artefakt na claude.ai).** Ukázková verze je publikovaná jako artefakt na claude.ai.
 - Slug je `f011e29f-d1b9-4cdd-8016-b4d0ef2d7ddc`. Publikuje se z `dist-artifact/` přes `publish_files`.

@@ -45,15 +45,17 @@ let running: Promise<void> | null = null;
 let again = false;
 
 export async function snapshot(): Promise<SyncData> {
-  const [tasks, projects, photos, habits, focus, places] = await Promise.all([
+  const [tasks, projects, photos, habits, focus, places, shopStores, shopItems] = await Promise.all([
     db.tasks.toArray(),
     db.projects.toArray(),
     db.photos.toArray(),
     db.habits.toArray(),
     db.focus.toArray(),
     db.places.toArray(),
+    db.shopStores.toArray(),
+    db.shopItems.toArray(),
   ]);
-  return { version: 1, tasks, projects, photos, habits, focus, places };
+  return { version: 1, tasks, projects, photos, habits, focus, places, shopStores, shopItems };
 }
 
 /** Zapíše sloučená data do místní DB (jen změněné záznamy). */

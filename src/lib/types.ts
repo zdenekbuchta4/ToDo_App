@@ -104,9 +104,37 @@ export interface Project {
   deleted?: boolean;
 }
 
+/** Obchod v nákupním seznamu (Kaufland, Hornbach…). */
+export interface ShopStore {
+  id: string;
+  name: string;
+  color: string;
+  order: number;
+  updatedAt: number;
+  deleted?: boolean;
+}
+
+/** Položka nákupního seznamu v daném obchodě. */
+export interface ShopItem {
+  id: string;
+  storeId: string;
+  title: string;
+  notes: string;
+  links: TaskLink[];
+  photoIds: string[];
+  /** Koupeno (v košíku). */
+  done: boolean;
+  doneAt?: number;
+  order: number;
+  createdAt: number;
+  updatedAt: number;
+  deleted?: boolean;
+}
+
 /** Metadata fotky (synchronizují se); samotná data jsou v tabulce photoBlobs. */
 export interface PhotoMeta {
   id: string;
+  /** Vlastník fotky: id úkolu nebo položky nákupního seznamu. */
   taskId: string;
   mime: string;
   width: number;

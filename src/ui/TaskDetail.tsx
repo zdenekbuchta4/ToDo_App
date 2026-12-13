@@ -410,7 +410,7 @@ function Subtasks({ task }: { task: Task }) {
   );
 }
 
-function Thumb({ id, onClick }: { id: string; onClick: () => void }) {
+export function Thumb({ id, onClick }: { id: string; onClick: () => void }) {
   const url = usePhotoUrl(id);
   return (
     <button className="photo" onClick={onClick}>
@@ -419,7 +419,7 @@ function Thumb({ id, onClick }: { id: string; onClick: () => void }) {
   );
 }
 
-function PhotoViewer({ id, onClose, onDelete }: { id: string; onClose: () => void; onDelete: () => void }) {
+export function PhotoViewer({ id, onClose, onDelete }: { id: string; onClose: () => void; onDelete: () => void }) {
   const url = usePhotoUrl(id, 'blob');
   return (
     <div className="viewer" onClick={(e) => (e.stopPropagation(), onClose())}>

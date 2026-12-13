@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { connect, isConnected } from './lib/google/auth';
 import { syncNow, useSyncState } from './lib/sync';
 import { createProject, deleteProject, updateProject } from './lib/tasks';
@@ -14,6 +14,10 @@ import { HabitsView } from './ui/HabitsView';
 import { StatsView } from './ui/StatsView';
 import { askConfirm, askText, DialogHost } from './ui/dialog';
 import { ARTIFACT } from './lib/env';
+import { ShopHome, ShopItemDetail, ShopQuickAdd, StoreView, useShopItems, useShopStores } from './ui/ShoppingView';
+import { createStore, deleteStore, updateStore } from './lib/shop';
+import { HelpView } from './ui/HelpView';
+import { stopSpeaking } from './lib/tts';
 
 type View =
   | { kind: 'today' }
@@ -24,17 +28,23 @@ type View =
   | { kind: 'done' }
   | { kind: 'focus' }
   | { kind: 'habits' }
-  | { kind: 'stats' };
+  | { kind: 'stats' }
+  | { kind: 'shops' }
+  | { kind: 'store'; id: string }
+  | { kind: 'help' };
 
-const TOOL_TITLES = { focus: 'Pomodoro', habits: 'Návyky', stats: 'Statistiky' } as const;
+const TOOL_TITLES = { focus: 'Pomodoro', habits: 'Návyky', stats: 'Statistiky', shops: 'Nákupní seznam', store: 'Obchod', help: 'Nápověda' } as const;
 
 export function App() {
   const today = useToday();
   const tasks = useTasks();
   const projects = useProjects();
   const events = useEvents();
+  const stores = useShopStores();
+  const shopItems = useShopItems();
   const [view, setView] = useState<View>({ kind: 'today' });
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -57,7 +67,7 @@ export function App() {
     if (p.get('voice')) setVoiceOpen(true);
     if (p.get('new')) setFocusNew(true);
     const v = p.get('view');
-    if (v === 'focus' || v === 'habits' || v === 'stats') setView({ kind: v });
+    if (v === 'focus' || v === 'habits' || v === 'stats' || v === 'shops' || v === 'help') setView({ kind: v });
     if (p.toString()) history.replaceState(null, '', location.pathname);
   }, []);
 
@@ -66,13 +76,16 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (openId || settingsOpen || voiceOpen) return;
+      if (openId || openItemId || settingsOpen || voiceOpen) return;
       if (e.key === 'n') {
         e.preventDefault();
         (document.querySelector('.quick-add input') as HTMLInputElement | null)?.focus();
       } else if (e.key === 'v') {
         e.preventDefault();
-        setVoiceOpen(true);
+        // v nákupním seznamu diktuje do jeho vlastního pole
+        const shopMic = document.querySelector('.quick-add .mic') as HTMLButtonElement | null;
+        if (document.querySelector('.quick-add.shop') && shopMic) shopMic.click();
+        else setVoiceOpen(true);
       } else if (e.key === '/') {
         e.preventDefault();
         (document.querySelector('.search input') as HTMLInputElement | null)?.focus();
@@ -80,9 +93,23 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [openId, settingsOpen, voiceOpen]);
+  }, [openId, openItemId, settingsOpen, voiceOpen]);
 
   const project = view.kind === 'project' ? projects.find((p) => p.id === view.id) : undefined;
+  const store = view.kind === 'store' ? stores.find((s) => s.id === view.id) : undefined;
+
+  // Smazaný obchod (i na jiném zařízení) → zpět na přehled obchodů. Jen u obchodu, který už v seznamu
+  // byl – právě založený obchod se v něm objeví až s malým zpožděním.
+  const seenStores = useRef(new Set<string>());
+  useEffect(() => {
+    stores.forEach((s) => seenStores.current.add(s.id));
+    if (view.kind === 'store' && !store && seenStores.current.has(view.id)) setView({ kind: 'shops' });
+  }, [view, store, stores]);
+
+  // Předčítání nápovědy skončí s odchodem z nápovědy
+  useEffect(() => {
+    if (view.kind !== 'help') stopSpeaking();
+  }, [view.kind]);
   const ctx = useMemo(
     () => ({
       projectId: view.kind === 'project' ? view.id : undefined,
@@ -101,10 +128,18 @@ export function App() {
     };
   }, [tasks, today]);
 
-  const toolView = view.kind === 'focus' || view.kind === 'habits' || view.kind === 'stats';
+  const openShopCount = useMemo(() => {
+    const live = new Set(stores.map((s) => s.id));
+    return (id?: string) => shopItems.filter((i) => !i.done && (id ? i.storeId === id : live.has(i.storeId))).length;
+  }, [stores, shopItems]);
+
+  const shopOrHelp = view.kind === 'shops' || view.kind === 'store' || view.kind === 'help';
+  const toolView = view.kind === 'focus' || view.kind === 'habits' || view.kind === 'stats' || view.kind === 'shops' || view.kind === 'store' || view.kind === 'help';
   const title = query
     ? 'Hledání'
-    : toolView
+    : store
+      ? store.name
+      : toolView
       ? TOOL_TITLES[view.kind as keyof typeof TOOL_TITLES]
       : view.kind === 'today'
       ? 'Dnes'
@@ -146,6 +181,32 @@ export function App() {
           <NavItem icon="📊" label="Statistiky" active={view.kind === 'stats'} onClick={() => go({ kind: 'stats' })} />
         </nav>
         <div className="nav-head">
+          Nákupy
+          <button
+            className="icon-btn small"
+            title="Nový obchod"
+            onClick={async () => {
+              const name = await askText('Název obchodu (např. Kaufland, Hornbach)', '', 'Vytvořit');
+              if (name) go({ kind: 'store', id: (await createStore(name)).id });
+            }}
+          >
+            ＋
+          </button>
+        </div>
+        <nav>
+          <NavItem icon="🛒" label="Nákupní seznam" count={openShopCount()} active={view.kind === 'shops'} onClick={() => go({ kind: 'shops' })} />
+          {stores.map((s) => (
+            <NavItem
+              key={s.id}
+              icon={<i className="dot" style={{ background: s.color }} />}
+              label={s.name}
+              count={openShopCount(s.id)}
+              active={view.kind === 'store' && view.id === s.id}
+              onClick={() => go({ kind: 'store', id: s.id })}
+            />
+          ))}
+        </nav>
+        <div className="nav-head">
           Projekty
           <button
             className="icon-btn small"
@@ -172,6 +233,9 @@ export function App() {
           {!projects.length && <p className="muted small-pad">Projekt založíte i v zadání: „#Práce“.</p>}
         </nav>
         <div className="sidebar-foot">
+          <button className={`btn ghost ${view.kind === 'help' ? 'active' : ''}`} onClick={() => go({ kind: 'help' })}>
+            ❓ Nápověda
+          </button>
           <button className="btn ghost" onClick={() => (setSettingsOpen(true), setDrawer(false))}>
             ⚙️ Nastavení
           </button>
@@ -186,6 +250,7 @@ export function App() {
           </button>
           <h1>
             {project && <i className="dot" style={{ background: project.color }} />}
+            {store && !query && <i className="dot" style={{ background: store.color }} />}
             {title}
           </h1>
           {project && !query && (
@@ -214,9 +279,40 @@ export function App() {
               </button>
             </span>
           )}
-          <div className="search">
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Hledat…" aria-label="Hledat" />
-          </div>
+          {store && !query && (
+            <span className="project-actions">
+              <button
+                className="icon-btn small"
+                title="Přejmenovat obchod"
+                onClick={async () => {
+                  const name = await askText('Nový název obchodu', store.name);
+                  if (name) void updateStore(store.id, { name });
+                }}
+              >
+                ✏️
+              </button>
+              <button
+                className="icon-btn small"
+                title="Smazat obchod"
+                onClick={async () => {
+                  const n = openShopCount(store.id);
+                  if (await askConfirm(`Smazat obchod „${store.name}“${n ? ` i s jeho položkami (nekoupené: ${n})` : ''}?`)) {
+                    await deleteStore(store.id);
+                    go({ kind: 'shops' });
+                  }
+                }}
+              >
+                🗑️
+              </button>
+            </span>
+          )}
+          {/* hledání prohledává jen úkoly – v nákupním seznamu a nápovědě by mátlo a bralo místo názvu */}
+          {(query || !shopOrHelp) && (
+            <div className="search">
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Hledat…" aria-label="Hledat" />
+            </div>
+          )}
+          {shopOrHelp && !query && <span className="topbar-spacer" />}
           <FocusBadge onClick={() => go({ kind: 'focus' })} />
           <SyncBadge />
           <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Nastavení">
@@ -246,15 +342,23 @@ export function App() {
             <HabitsView today={today} />
           ) : view.kind === 'stats' ? (
             <StatsView tasks={tasks} today={today} />
+          ) : view.kind === 'shops' ? (
+            <ShopHome onOpenStore={(id) => go({ kind: 'store', id })} />
+          ) : view.kind === 'store' ? (
+            store ? <StoreView store={store} onOpenItem={setOpenItemId} /> : null
+          ) : view.kind === 'help' ? (
+            <HelpView />
           ) : (
             <ListView {...common} projectId={view.id} />
           )}
         </div>
 
         {(!toolView || query) && <QuickAdd today={today} ctx={ctx} onVoice={() => setVoiceOpen(true)} prefill={prefill} autoFocus={focusNew} />}
+        {store && !query && <ShopQuickAdd key={store.id} store={store} />}
       </main>
 
       {openId && <TaskDetail id={openId} projects={projects} today={today} onClose={() => setOpenId(null)} />}
+      {openItemId && <ShopItemDetail id={openItemId} stores={stores} onClose={() => setOpenItemId(null)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       {voiceOpen && <VoiceDialog today={today} ctx={ctx} onClose={() => setVoiceOpen(false)} />}
       <Toasts />

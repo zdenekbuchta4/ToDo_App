@@ -46,6 +46,16 @@ Funkce označené *(Claude)* jsou volitelné a placené: potřebují vlastní AP
 
 Návyky, soustředění a místa se synchronizují mezi zařízeními stejně jako úkoly.
 
+## Nákupní seznam a nápověda
+
+| Funkce | Jak |
+|---|---|
+| 🛒 Nákupní seznam | v menu **Nákupy** založte obchod (Kaufland, Hornbach…), dole pište nebo diktujte položky; „mléko a chleba, máslo“ vytvoří tři. Položka může mít popis, odkaz a fotku. Koupené jdou do „V košíku“. Synchronizuje se přes Disk. |
+| ❓ Nápověda | vlevo dole; strukturovaný návod ke všem funkcím, tlačítko **Přehrát celý návod** nebo 🔊 u kapitoly předčítá hlasem zařízení (zdarma) |
+
+Nákupní seznam je nová synchronizovaná kolekce: aktualizujte aplikaci na **všech** zařízeních, starší verze by ho
+při synchronizaci zahodila.
+
 ## Spuštění na PC (vývoj)
 
 ```powershell

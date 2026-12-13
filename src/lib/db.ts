@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { CalEvent, FocusSession, Habit, MetaRow, PhotoBlob, PhotoMeta, Place, Project, Task } from './types';
+import type { CalEvent, FocusSession, Habit, MetaRow, PhotoBlob, PhotoMeta, Place, Project, ShopItem, ShopStore, Task } from './types';
 
 export const db = new Dexie('ukoly') as Dexie & {
   tasks: EntityTable<Task, 'id'>;
@@ -11,6 +11,8 @@ export const db = new Dexie('ukoly') as Dexie & {
   habits: EntityTable<Habit, 'id'>;
   focus: EntityTable<FocusSession, 'id'>;
   places: EntityTable<Place, 'id'>;
+  shopStores: EntityTable<ShopStore, 'id'>;
+  shopItems: EntityTable<ShopItem, 'id'>;
 };
 
 db.version(1).stores({
@@ -26,6 +28,11 @@ db.version(2).stores({
   habits: 'id, order',
   focus: 'id, start, taskId',
   places: 'id',
+});
+
+db.version(3).stores({
+  shopStores: 'id, order',
+  shopItems: 'id, storeId',
 });
 
 export async function getMeta<T>(key: string, fallback: T): Promise<T> {

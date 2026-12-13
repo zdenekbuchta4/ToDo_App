@@ -59,17 +59,22 @@ export function QuickAdd({
     if (!parsed && !links.length && !photos.length) return;
     // Ukončí rozepsané slovo klávesnice (Android), aby se po vymazání pole znovu nevložilo.
     inputRef.current?.blur();
+    inputRef.current?.focus();
+    // pole se vyčistí hned, aby šlo rovnou psát další úkol i během ukládání
+    const sent = { text, photos, links };
+    setText('');
+    setPhotos([]);
+    setLinks([]);
     setBusy(true);
     try {
       const p = parsed ?? parseQuickAdd('');
-      const task = await createFromParsed(p, ctx, photos.map((x) => x.blob), links);
+      const task = await createFromParsed(p, ctx, sent.photos.map((x) => x.blob), sent.links);
       toast(`Přidáno: ${task.title}`);
-      photos.forEach((x) => URL.revokeObjectURL(x.url));
-      setText('');
-      setPhotos([]);
-      setLinks([]);
-      inputRef.current?.focus();
+      sent.photos.forEach((x) => URL.revokeObjectURL(x.url));
     } catch (err) {
+      setText((t) => t || sent.text);
+      setPhotos((x) => (x.length ? x : sent.photos));
+      setLinks((x) => (x.length ? x : sent.links));
       toast('Úkol se nepodařilo uložit: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setBusy(false);

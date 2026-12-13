@@ -3,6 +3,7 @@
  * a fungují i tam, kde prohlížeč nativní dialogy blokuje (izolovaný rám artefaktu).
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { MicButton } from './MicButton';
 
 interface Req {
   kind: 'text' | 'confirm';
@@ -44,7 +45,9 @@ export function DialogHost() {
   useEffect(() => {
     if (!req) return;
     setValue(req.value);
-    setTimeout(() => input.current?.select(), 30);
+    // fokus hned (autoFocus), označení předvyplněného textu až po jeho vložení
+    input.current?.focus();
+    requestAnimationFrame(() => input.current?.select());
   }, [req]);
 
   if (!req) return null;
@@ -68,7 +71,12 @@ export function DialogHost() {
         onKeyDown={(e) => e.key === 'Escape' && close(req.kind === 'text' ? null : false)}
       >
         <p className="dialog-msg">{req.message}</p>
-        {req.kind === 'text' && <input ref={input} value={value} onChange={(e) => setValue(e.target.value)} aria-label={req.message} />}
+        {req.kind === 'text' && (
+          <div className="row">
+            <input ref={input} autoFocus value={value} onChange={(e) => setValue(e.target.value)} aria-label={req.message} />
+            <MicButton onText={setValue} onDone={setValue} />
+          </div>
+        )}
         <div className="modal-actions">
           <button type="button" className="btn" onClick={() => close(req.kind === 'text' ? null : false)}>
             Zrušit
