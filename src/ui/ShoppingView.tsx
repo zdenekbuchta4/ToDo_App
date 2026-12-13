@@ -10,12 +10,14 @@ import {
   removeItemPhoto,
   sortItems,
   splitShopText,
+  takeShopProject,
   toggleItem,
   updateItem,
 } from '../lib/shop';
-import type { ShopItem, ShopStore } from '../lib/types';
+import { createProject, ensureProject } from '../lib/tasks';
+import type { Project, ShopItem, ShopStore } from '../lib/types';
 import { hostOf } from './create';
-import { askConfirm } from './dialog';
+import { askConfirm, askText } from './dialog';
 import { toast, usePhotoUrl } from './hooks';
 import { appendText, MicButton } from './MicButton';
 import { PhotoViewer, Thumb } from './TaskDetail';
@@ -108,8 +110,9 @@ export function ShopHome({ onOpenStore }: { onOpenStore: (id: string) => void })
 // Seznam jednoho obchodu
 // ---------------------------------------------------------------------------
 
-export function StoreView({ store, onOpenItem }: { store: ShopStore; onOpenItem: (id: string) => void }) {
+export function StoreView({ store, projects, onOpenItem }: { store: ShopStore; projects: Project[]; onOpenItem: (id: string) => void }) {
   const all = useShopItems();
+  const projectOf = (id?: string) => (id ? projects.find((p) => p.id === id) : undefined);
   const items = useMemo(() => all.filter((i) => i.storeId === store.id).sort(sortItems), [all, store.id]);
   const open = items.filter((i) => !i.done);
   const bought = items.filter((i) => i.done);
@@ -119,7 +122,7 @@ export function StoreView({ store, onOpenItem }: { store: ShopStore; onOpenItem:
       {!items.length && <p className="empty">Seznam je prázdný. Položky přidáte dole – napsáním, hlasem 🎤 nebo s fotkou 📷.</p>}
       <ul className="list">
         {open.map((i) => (
-          <ShopItemRow key={i.id} item={i} onOpen={onOpenItem} />
+          <ShopItemRow key={i.id} item={i} onOpen={onOpenItem} project={projectOf(i.projectId)} />
         ))}
       </ul>
       {items.length > 0 && !open.length && <p className="empty">Vše nakoupeno 🎉</p>}
@@ -142,7 +145,7 @@ export function StoreView({ store, onOpenItem }: { store: ShopStore; onOpenItem:
           </summary>
           <ul className="list">
             {bought.map((i) => (
-              <ShopItemRow key={i.id} item={i} onOpen={onOpenItem} />
+              <ShopItemRow key={i.id} item={i} onOpen={onOpenItem} project={projectOf(i.projectId)} />
             ))}
           </ul>
         </details>
@@ -151,7 +154,121 @@ export function StoreView({ store, onOpenItem }: { store: ShopStore; onOpenItem:
   );
 }
 
-function ShopItemRow({ item, onOpen }: { item: ShopItem; onOpen: (id: string) => void }) {
+// ---------------------------------------------------------------------------
+// Nákupy v projektu
+// ---------------------------------------------------------------------------
+
+/** Část „Nákupy“ v projektu: nekoupené položky projektu po obchodech, koupené sbalené, a přidání položky. */
+export function ProjectShopping({ project, stores, onOpenItem }: { project: Project; stores: ShopStore[]; onOpenItem: (id: string) => void }) {
+  const all = useShopItems();
+  const live = useMemo(() => new Set(stores.map((s) => s.id)), [stores]);
+  const items = useMemo(
+    () => all.filter((i) => i.projectId === project.id && live.has(i.storeId)).sort(sortItems),
+    [all, project.id, live],
+  );
+  const open = items.filter((i) => !i.done);
+  const bought = items.filter((i) => i.done);
+  const groups = stores.map((s) => ({ store: s, items: open.filter((i) => i.storeId === s.id) })).filter((g) => g.items.length);
+
+  return (
+    <div className="project-shopping">
+      {groups.map((g) => (
+        <div key={g.store.id} className="project-store">
+          <h3 className="store-sub">
+            <i className="dot" style={{ background: g.store.color }} />
+            {g.store.name}
+          </h3>
+          <ul className="list">
+            {g.items.map((i) => (
+              <ShopItemRow key={i.id} item={i} onOpen={onOpenItem} />
+            ))}
+          </ul>
+        </div>
+      ))}
+      {!open.length && <p className="empty-day">{bought.length ? 'Vše nakoupeno 🎉' : 'Žádné nákupy. Přidáte je níže, nebo v detailu položky v obchodě zvolíte tento projekt.'}</p>}
+      {bought.length > 0 && (
+        <details className="done-today bought">
+          <summary>V košíku ({bought.length})</summary>
+          <ul className="list">
+            {bought.map((i) => (
+              <ShopItemRow key={i.id} item={i} onOpen={onOpenItem} />
+            ))}
+          </ul>
+        </details>
+      )}
+      <ProjectShopAdd project={project} stores={stores} />
+    </div>
+  );
+}
+
+function ProjectShopAdd({ project, stores }: { project: Project; stores: ShopStore[] }) {
+  const [text, setText] = useState('');
+  const [storeId, setStoreId] = useState(() => localStorage.getItem('ukoly.lastStore') ?? '');
+  const drafts = useMemo(() => splitShopText(takeShopProject(text).text), [text]);
+  const store = stores.find((s) => s.id === storeId) ?? stores[0];
+
+  async function chooseStore(v: string) {
+    if (v === '__new') {
+      const name = await askText('Název obchodu (např. Kaufland, Hornbach)', '', 'Vytvořit');
+      if (name) pick((await createStore(name)).id);
+      return;
+    }
+    pick(v);
+  }
+  function pick(id: string) {
+    setStoreId(id);
+    localStorage.setItem('ukoly.lastStore', id);
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!store || !drafts.length) return;
+    const list = drafts;
+    setText('');
+    for (const d of list) {
+      await createItem(store.id, { title: d.title, links: d.links.map((l) => ({ id: uid(), url: l.url })), projectId: project.id });
+    }
+    toast(`${list.length === 1 ? `Přidáno: ${list[0].title}` : `Přidáno: ${itemsLabel(list.length)}`} (${store.name})`);
+  }
+
+  if (!stores.length) {
+    return (
+      <p className="muted project-shop-add">
+        Nákupy do projektu přidáte, až budete mít obchod.{' '}
+        <button className="link-btn" onClick={() => void chooseStore('__new')}>
+          Založit obchod
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <form className="row project-shop-add" onSubmit={submit}>
+      <select value={store?.id ?? ''} onChange={(e) => void chooseStore(e.target.value)} aria-label="Obchod">
+        {stores.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+        <option value="__new">+ Nový obchod…</option>
+      </select>
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Přidat nákup…"
+        title="Více položek oddělte čárkou nebo slovem „a“"
+        aria-label={`Nový nákup do projektu ${project.name}`}
+        enterKeyHint="send"
+      />
+      <MicButton onText={setText} onDone={setText} label="Nákup hlasem" />
+      <button type="submit" className="btn primary" disabled={!drafts.length}>
+        Přidat
+      </button>
+    </form>
+  );
+}
+
+function ShopItemRow({ item, onOpen, project }: { item: ShopItem; onOpen: (id: string) => void; project?: Project }) {
   const thumb = usePhotoUrl(item.photoIds[0]);
   return (
     <li className={`task shop-item ${item.done ? 'is-done' : ''}`} onClick={() => onOpen(item.id)}>
@@ -167,8 +284,14 @@ function ShopItemRow({ item, onOpen }: { item: ShopItem; onOpen: (id: string) =>
       </button>
       <div className="task-body">
         <div className="task-title">{item.title || <em>(bez názvu)</em>}</div>
-        {(item.notes || item.links.length > 0 || item.photoIds.length > 1) && (
+        {(project || item.notes || item.links.length > 0 || item.photoIds.length > 1) && (
           <div className="task-meta">
+            {project && (
+              <span className="project-chip">
+                <i style={{ background: project.color }} />
+                {project.name}
+              </span>
+            )}
             {item.notes && <span className="shop-notes">📝 {item.notes}</span>}
             {item.links.length > 0 && <span>🔗 {item.links.length === 1 ? hostOf(item.links[0].url) : item.links.length}</span>}
             {item.photoIds.length > 1 && <span>📷 {item.photoIds.length}</span>}
@@ -184,7 +307,7 @@ function ShopItemRow({ item, onOpen }: { item: ShopItem; onOpen: (id: string) =>
 // Detail položky
 // ---------------------------------------------------------------------------
 
-export function ShopItemDetail({ id, stores, onClose }: { id: string; stores: ShopStore[]; onClose: () => void }) {
+export function ShopItemDetail({ id, stores, projects, onClose }: { id: string; stores: ShopStore[]; projects: Project[]; onClose: () => void }) {
   const item = useLiveQuery(() => db.shopItems.get(id), [id]);
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
@@ -232,6 +355,15 @@ export function ShopItemDetail({ id, stores, onClose }: { id: string; stores: Sh
   }
 
   const saveTitle = (v: string) => v.trim() && v.trim() !== it.title && set({ title: v.trim() });
+
+  async function onProjectChange(v: string) {
+    if (v === '__new') {
+      const name = await askText('Název nového projektu', '', 'Vytvořit');
+      if (name) void set({ projectId: (await createProject(name)).id });
+      return;
+    }
+    void set({ projectId: v || undefined });
+  }
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -287,6 +419,18 @@ export function ShopItemDetail({ id, stores, onClose }: { id: string; stores: Sh
                   {s.name}
                 </option>
               ))}
+            </select>
+          </label>
+          <label>
+            <span>Projekt</span>
+            <select value={it.projectId ?? ''} onChange={(e) => void onProjectChange(e.target.value)}>
+              <option value="">Bez projektu</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value="__new">+ Nový projekt…</option>
             </select>
           </label>
         </div>
@@ -402,7 +546,8 @@ export function ShopQuickAdd({ store }: { store: ShopStore }) {
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const drafts = useMemo(() => splitShopText(text), [text]);
+  const parsed = useMemo(() => takeShopProject(text), [text]);
+  const drafts = useMemo(() => splitShopText(parsed.text), [parsed.text]);
 
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
@@ -418,9 +563,11 @@ export function ShopQuickAdd({ store }: { store: ShopStore }) {
     setBusy(true);
     try {
       const list = drafts.length ? drafts : [{ title: 'Fotka', links: [] }];
+      // „#Projekt“ v zadání přiřadí projekt všem položkám (neexistující projekt se založí, jako u úkolů)
+      const projectId = parsed.project ? (await ensureProject(parsed.project)).id : undefined;
       for (let n = 0; n < list.length; n++) {
         const d = list[n];
-        const created = await createItem(store.id, { title: d.title, links: d.links.map((l) => ({ id: uid(), url: l.url })) });
+        const created = await createItem(store.id, { title: d.title, links: d.links.map((l) => ({ id: uid(), url: l.url })), projectId });
         // fotky patří k první (obvykle jediné) položce
         if (n === 0) for (const p of sentPhotos) await addItemPhoto(created.id, p.blob);
       }
@@ -457,7 +604,7 @@ export function ShopQuickAdd({ store }: { store: ShopStore }) {
             }
           }}
           placeholder={`Přidat do ${store.name}…`}
-          title="Více položek najednou oddělte čárkou nebo slovem „a“, např. „mléko a chleba a máslo“"
+          title="Více položek najednou oddělte čárkou nebo slovem „a“, např. „mléko a chleba a máslo“. Projekt přiřadíte zápisem #Projekt."
           enterKeyHint="send"
           aria-label="Nová položka nákupu"
         />
@@ -470,8 +617,9 @@ export function ShopQuickAdd({ store }: { store: ShopStore }) {
         </button>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} />
       </div>
-      {(drafts.length > 1 || drafts.some((d) => d.links.length) || photos.length > 0) && (
+      {(parsed.project || drafts.length > 1 || drafts.some((d) => d.links.length) || photos.length > 0) && (
         <div className="quick-preview">
+          {parsed.project && <span className="chip">📁 {parsed.project}</span>}
           {drafts.length > 1 && <span className="chip">🛒 {itemsLabel(drafts.length)}: {drafts.map((d) => d.title).join(' · ')}</span>}
           {drafts.length === 1 && drafts[0].links.map((l) => <span key={l.url} className="chip">🔗 {hostOf(l.url)}</span>)}
           {photos.map((p) => (

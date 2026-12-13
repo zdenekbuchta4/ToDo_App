@@ -342,6 +342,18 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100
 .store-add input { min-width: 180px; }
 .bought summary { display: flex; align-items: center; gap: 10px; }
 .bought summary .link-btn { margin-left: auto; }
+
+/* ---------- projekt: kategorie Úkoly / Nákupy ---------- */
+.group.category { font-size: 1.05rem; border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-top: 18px; }
+.group.category .count { font-weight: 500; color: var(--muted); font-size: 0.85rem; }
+.store-sub { font-size: 0.85rem; color: var(--muted); font-weight: 600; margin: 10px 0 2px; display: flex; align-items: center; gap: 6px; }
+.project-shop-add { margin: 10px 0 4px; gap: 6px; }
+.project-shop-add select { max-width: 38%; }
+.project-shop-add input { flex: 1; min-width: 0; }
+@media (max-width: 520px) {
+  .project-shop-add { flex-wrap: wrap; }
+  .project-shop-add select { max-width: none; flex: 1 0 100%; }
+}
 .shop-notes { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* nápověda */

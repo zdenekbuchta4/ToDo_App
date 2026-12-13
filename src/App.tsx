@@ -14,7 +14,7 @@ import { HabitsView } from './ui/HabitsView';
 import { StatsView } from './ui/StatsView';
 import { askConfirm, askText, DialogHost } from './ui/dialog';
 import { ARTIFACT } from './lib/env';
-import { ShopHome, ShopItemDetail, ShopQuickAdd, StoreView, useShopItems, useShopStores } from './ui/ShoppingView';
+import { ProjectShopping, ShopHome, ShopItemDetail, ShopQuickAdd, StoreView, useShopItems, useShopStores } from './ui/ShoppingView';
 import { createStore, deleteStore, updateStore } from './lib/shop';
 import { HelpView } from './ui/HelpView';
 import { stopSpeaking } from './lib/tts';
@@ -130,7 +130,10 @@ export function App() {
 
   const openShopCount = useMemo(() => {
     const live = new Set(stores.map((s) => s.id));
-    return (id?: string) => shopItems.filter((i) => !i.done && (id ? i.storeId === id : live.has(i.storeId))).length;
+    return (storeId?: string, projectId?: string) =>
+      shopItems.filter(
+        (i) => !i.done && (storeId ? i.storeId === storeId : live.has(i.storeId)) && (!projectId || i.projectId === projectId),
+      ).length;
   }, [stores, shopItems]);
 
   const shopOrHelp = view.kind === 'shops' || view.kind === 'store' || view.kind === 'help';
@@ -225,7 +228,7 @@ export function App() {
               key={p.id}
               icon={<i className="dot" style={{ background: p.color }} />}
               label={p.name}
-              count={counts.byProject(p.id)}
+              count={counts.byProject(p.id) + openShopCount(undefined, p.id)}
               active={view.kind === 'project' && view.id === p.id}
               onClick={() => go({ kind: 'project', id: p.id })}
             />
@@ -269,7 +272,7 @@ export function App() {
                 className="icon-btn small"
                 title="Smazat projekt"
                 onClick={async () => {
-                  if (await askConfirm(`Smazat projekt „${project.name}“? Úkoly zůstanou bez projektu.`)) {
+                  if (await askConfirm(`Smazat projekt „${project.name}“? Úkoly i nákupy zůstanou, jen bez projektu.`)) {
                     await deleteProject(project.id);
                     go({ kind: 'all' });
                   }
@@ -345,12 +348,25 @@ export function App() {
           ) : view.kind === 'shops' ? (
             <ShopHome onOpenStore={(id) => go({ kind: 'store', id })} />
           ) : view.kind === 'store' ? (
-            store ? <StoreView store={store} onOpenItem={setOpenItemId} /> : null
+            store ? <StoreView store={store} projects={projects} onOpenItem={setOpenItemId} /> : null
           ) : view.kind === 'help' ? (
             <HelpView />
-          ) : (
-            <ListView {...common} projectId={view.id} />
-          )}
+          ) : project ? (
+            <>
+              <section>
+                <h2 className="group category">
+                  ✅ Úkoly <span className="count">{counts.byProject(project.id)}</span>
+                </h2>
+                <ListView {...common} projectId={project.id} />
+              </section>
+              <section>
+                <h2 className="group category">
+                  🛒 Nákupy <span className="count">{openShopCount(undefined, project.id)}</span>
+                </h2>
+                <ProjectShopping project={project} stores={stores} onOpenItem={setOpenItemId} />
+              </section>
+            </>
+          ) : null}
         </div>
 
         {(!toolView || query) && <QuickAdd today={today} ctx={ctx} onVoice={() => setVoiceOpen(true)} prefill={prefill} autoFocus={focusNew} />}
@@ -358,7 +374,7 @@ export function App() {
       </main>
 
       {openId && <TaskDetail id={openId} projects={projects} today={today} onClose={() => setOpenId(null)} />}
-      {openItemId && <ShopItemDetail id={openItemId} stores={stores} onClose={() => setOpenItemId(null)} />}
+      {openItemId && <ShopItemDetail id={openItemId} stores={stores} projects={projects} onClose={() => setOpenItemId(null)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       {voiceOpen && <VoiceDialog today={today} ctx={ctx} onClose={() => setVoiceOpen(false)} />}
       <Toasts />

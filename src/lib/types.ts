@@ -118,6 +118,8 @@ export interface ShopStore {
 export interface ShopItem {
   id: string;
   storeId: string;
+  /** Volitelný projekt – položka se pak ukáže i v projektu (v části Nákupy). */
+  projectId?: string;
   title: string;
   notes: string;
   links: TaskLink[];

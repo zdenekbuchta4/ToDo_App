@@ -74,6 +74,8 @@ Tombstony úkolů se pročistí po 60 dnech při merge.
 (`shopItems`) jsou synchronizované kolekce (Dexie verze 3). Položka má popis, odkazy a fotky. Smazání obchodu
 tombstonuje i jeho položky. `splitShopText` dělí zadání „mléko a chleba, máslo“ na více položek a URL přesune
 do odkazů (testy v `shop.test.ts`). Pohledy jsou `shops` (přehled) a `store` (jeden obchod) v `App.tsx`.
+Položka může mít `projectId` (bez indexu, „#Projekt“ v zadání přes `takeShopProject`). Projekt pak má dvě části,
+Úkoly a Nákupy (`ProjectShopping`). `deleteProject` maže `projectId` i u položek nákupu.
 
 **Nápověda (`src/lib/help.ts`, `src/ui/HelpView.tsx`).** Strukturovaný návod je data v `HELP`. Předčítá ho
 `tts.ts` přes `speechSynthesis` po větách (zdarma, v zařízení; bez českého hlasu čte jiným). Při změně nebo

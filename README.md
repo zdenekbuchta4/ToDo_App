@@ -50,7 +50,7 @@ Návyky, soustředění a místa se synchronizují mezi zařízeními stejně ja
 
 | Funkce | Jak |
 |---|---|
-| 🛒 Nákupní seznam | v menu **Nákupy** založte obchod (Kaufland, Hornbach…), dole pište nebo diktujte položky; „mléko a chleba, máslo“ vytvoří tři. Položka může mít popis, odkaz a fotku. Koupené jdou do „V košíku“. Synchronizuje se přes Disk. |
+| 🛒 Nákupní seznam | v menu **Nákupy** založte obchod (Kaufland, Hornbach…), dole pište nebo diktujte položky; „mléko a chleba, máslo“ vytvoří tři. Položka může mít popis, odkaz a fotku. Koupené jdou do „V košíku“. Položku lze přiřadit k projektu (`#Projekt` nebo v detailu); projekt pak má části **Úkoly** a **Nákupy**. Synchronizuje se přes Disk. |
 | ❓ Nápověda | vlevo dole; strukturovaný návod ke všem funkcím, tlačítko **Přehrát celý návod** nebo 🔊 u kapitoly předčítá hlasem zařízení (zdarma) |
 
 Nákupní seznam je nová synchronizovaná kolekce: aktualizujte aplikaci na **všech** zařízeních, starší verze by ho

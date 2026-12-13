@@ -43,12 +43,13 @@ export async function deleteStore(id: string): Promise<void> {
 
 export async function createItem(
   storeId: string,
-  input: { title: string; notes?: string; links?: TaskLink[] },
+  input: { title: string; notes?: string; links?: TaskLink[]; projectId?: string },
 ): Promise<ShopItem> {
   const now = Date.now();
   const it: ShopItem = {
     id: uid(),
     storeId,
+    ...(input.projectId ? { projectId: input.projectId } : {}),
     title: input.title.trim(),
     notes: input.notes ?? '',
     links: input.links ?? [],
@@ -105,6 +106,19 @@ export function sortItems(a: ShopItem, b: ShopItem): number {
 }
 
 // ---------- Rozbor zadání ----------
+
+/**
+ * Vyjme ze zadání projekt „#Projekt“ (stejně jako u úkolů, „_“ = mezera). Platí pro všechny položky zadání.
+ * Vrací text bez projektu a název projektu (nebo undefined).
+ */
+export function takeShopProject(text: string): { text: string; project?: string } {
+  let project: string | undefined;
+  const rest = text.replace(/(^|\s)#([^\s#@,;]+)/g, (_m, pre: string, name: string) => {
+    project ??= name.replace(/_/g, ' ');
+    return pre;
+  });
+  return { text: project ? rest.replace(/\s+/g, ' ').trim() : text, project };
+}
 
 export interface ShopDraft {
   title: string;

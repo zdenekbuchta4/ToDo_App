@@ -163,7 +163,10 @@ export const HELP: HelpSection[] = [
         p: 'Projekty třídí úkoly do skupin, například Práce, Domov nebo Zdraví. Nový projekt založíte tlačítkem plus vedle nadpisu Projekty v menu, nebo jen napíšete #Název do zadání úkolu.',
       },
       {
-        p: 'Po otevření projektu ho ikonou tužky přejmenujete a ikonou koše smažete. Úkoly ze smazaného projektu zůstanou, jen budou bez projektu.',
+        p: 'Projekt má dvě části: Úkoly a Nákupy. V části Úkoly jsou úkoly projektu, nové přidáte spodním polem. V části Nákupy jsou položky nákupního seznamu přiřazené k projektu, seřazené podle obchodů. Novou položku přidáte řádkem pod nimi: vyberte obchod, napište nebo nadiktujte položku a klepněte na Přidat.',
+      },
+      {
+        p: 'Po otevření projektu ho ikonou tužky přejmenujete a ikonou koše smažete. Úkoly i nákupy ze smazaného projektu zůstanou, jen budou bez projektu.',
       },
     ],
   },
@@ -188,7 +191,10 @@ export const HELP: HelpSection[] = [
         p: 'Mikrofonem ve spodní liště položky nadiktujete, stačí říct například: rohlíky a sýr a jablka. Tlačítkem fotoaparátu připojíte k nové položce fotku, třeba obal výrobku. Odkaz napsaný do textu se uloží k položce.',
       },
       {
-        p: 'Klepnutím na položku otevřete její detail. Tam upravíte název, přesunete ji do jiného obchodu a doplníte popis, například množství, velikost nebo barvu. Dále tam přidáte odkazy na e-shop a fotky. U názvu i popisu je mikrofon pro diktování.',
+        p: 'Položku můžete přiřadit k projektu, třeba barvy a štětce k projektu Rekonstrukce. Stačí do zadání napsat #Rekonstrukce, nebo projekt vybrat v detailu položky. Položka pak zůstává v obchodě a zároveň se ukáže v projektu v části Nákupy.',
+      },
+      {
+        p: 'Klepnutím na položku otevřete její detail. Tam upravíte název, přesunete ji do jiného obchodu, přiřadíte projekt a doplníte popis, například množství, velikost nebo barvu. Dále tam přidáte odkazy na e-shop a fotky. U názvu i popisu je mikrofon pro diktování.',
       },
       {
         p: 'Obchod přejmenujete ikonou tužky a smažete ikonou koše nahoře. Přehled Nákupní seznam ukazuje všechny obchody a kolik v nich zbývá koupit. Nákupní seznam se synchronizuje mezi zařízeními stejně jako úkoly.',

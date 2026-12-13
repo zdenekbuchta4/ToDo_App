@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { mergeData, type SyncData } from './merge';
-import { sortItems, splitShopText } from './shop';
+import { sortItems, splitShopText, takeShopProject } from './shop';
 import type { ShopItem } from './types';
+
+describe('takeShopProject', () => {
+  it('vyjme #Projekt a zbytek nechá na položky', () => {
+    const r = takeShopProject('barva a štětce #Rekonstrukce');
+    expect(r).toEqual({ text: 'barva a štětce', project: 'Rekonstrukce' });
+    expect(splitShopText(r.text).map((d) => d.title)).toEqual(['Barva', 'Štětce']);
+  });
+
+  it('projekt může být kdekoli, podtržítko je mezera a platí první', () => {
+    expect(takeShopProject('#Chata_u_lesa hřebíky, #Jiný šrouby')).toEqual({ text: 'hřebíky, šrouby', project: 'Chata u lesa' });
+  });
+
+  it('bez projektu vrátí text beze změny, # uvnitř slova ani v odkazu není projekt', () => {
+    expect(takeShopProject('mléko a chleba')).toEqual({ text: 'mléko a chleba', project: undefined });
+    expect(takeShopProject('C# kniha https://example.com/a#b').project).toBeUndefined();
+  });
+});
 
 describe('splitShopText', () => {
   it('jedna položka', () => {

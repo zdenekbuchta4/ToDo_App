@@ -182,7 +182,7 @@ export function ListView({ tasks, projects, today, onOpen, projectId }: Common &
         ))}
       </ul>
     ) : (
-      <Empty text="Žádné úkoly. Přidejte první nahoře." />
+      <Empty text="Žádné úkoly. Přidáte je v poli dole." />
     );
   }
   const groups: { name: string; color?: string; items: Task[] }[] = [

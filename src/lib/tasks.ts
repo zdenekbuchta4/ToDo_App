@@ -102,9 +102,11 @@ export async function updateProject(id: string, patch: Partial<Project>): Promis
 
 export async function deleteProject(id: string): Promise<void> {
   const now = Date.now();
-  await db.transaction('rw', db.projects, db.tasks, async () => {
+  await db.transaction('rw', db.projects, db.tasks, db.shopItems, async () => {
     await db.projects.update(id, { deleted: true, updatedAt: now });
     await db.tasks.where('projectId').equals(id).modify({ projectId: undefined, updatedAt: now });
+    // položky nákupu zůstanou ve svém obchodě, jen bez projektu (projectId není v indexu)
+    await db.shopItems.filter((i) => i.projectId === id).modify({ projectId: undefined, updatedAt: now });
   });
   changed();
 }
