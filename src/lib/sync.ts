@@ -14,6 +14,7 @@ import { listCalendars, needsCalendarPush, pullCalendarChanges, pushTaskToCalend
 import { deleteFile, downloadBlob, downloadText, findFile, uploadFile } from './google/drive';
 import { COLLECTIONS, changedAgainst, fingerprint, mergeData, type SyncData } from './merge';
 import { storeDownloadedPhoto } from './photos';
+import { getSettings, onSharedSettingsChange, saveSettings } from './settings';
 import { onLocalChange } from './tasks';
 
 export type SyncState =
@@ -55,7 +56,9 @@ export async function snapshot(): Promise<SyncData> {
     db.shopStores.toArray(),
     db.shopItems.toArray(),
   ]);
-  return { version: 1, tasks, projects, photos, habits, focus, places, shopStores, shopItems };
+  const st = getSettings();
+  const shared = { writeCalendarId: st.writeCalendarId, syncDateOnly: st.syncDateOnly, updatedAt: st.sharedAt };
+  return { version: 1, tasks, projects, photos, habits, focus, places, shopStores, shopItems, shared };
 }
 
 /** Zapíše sloučená data do místní DB (jen změněné záznamy). */
@@ -68,6 +71,12 @@ export async function applyMerged(local: SyncData, merged: SyncData): Promise<nu
   // staré smazané úkoly, které sloučení zahodilo
   const keep = new Set(merged.tasks.map((t) => t.id));
   await db.tasks.bulkDelete(local.tasks.filter((t) => t.deleted && !keep.has(t.id)).map((t) => t.id));
+  // společné nastavení kalendáře z jiného zařízení
+  const sh = merged.shared;
+  const st = getSettings();
+  if (sh && sh.updatedAt >= st.sharedAt && (sh.writeCalendarId !== st.writeCalendarId || sh.syncDateOnly !== st.syncDateOnly)) {
+    saveSettings({ writeCalendarId: sh.writeCalendarId, syncDateOnly: sh.syncDateOnly, sharedAt: sh.updatedAt });
+  }
   return changedTasks.length;
 }
 
@@ -175,10 +184,12 @@ let started = false;
 export function startAutoSync(): void {
   if (started) return;
   started = true;
-  onLocalChange(() => {
+  const later = () => {
     clearTimeout(debounce);
     debounce = setTimeout(() => void syncNow(), 3000);
-  });
+  };
+  onLocalChange(later);
+  onSharedSettingsChange(later);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void syncNow();
   });

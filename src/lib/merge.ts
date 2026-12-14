@@ -10,6 +10,22 @@ export interface SyncData {
   places?: Place[];
   shopStores?: ShopStore[];
   shopItems?: ShopItem[];
+  /** Nastavení společné pro všechna zařízení (kam se zapisují události). */
+  shared?: SharedSettings;
+}
+
+export interface SharedSettings {
+  writeCalendarId: string;
+  syncDateOnly: boolean;
+  /** Kdy se nastavení naposledy změnilo (0 = nikdy, výchozí hodnoty). */
+  updatedAt: number;
+}
+
+/** Novější verze společného nastavení; při shodě vyhrává Disk, aby se zařízení nepřetahovala. */
+export function mergeShared(local?: SharedSettings, remote?: SharedSettings): SharedSettings | undefined {
+  if (!remote) return local;
+  if (!local) return remote;
+  return local.updatedAt > remote.updatedAt ? local : remote;
 }
 
 /** Synchronizované kolekce (kromě úkolů). */
@@ -46,6 +62,7 @@ export function mergeData(local: SyncData, remote: SyncData | null, now = Date.n
     places: mergeById(local.places ?? [], remote.places ?? [], now),
     shopStores: mergeById(local.shopStores ?? [], remote.shopStores ?? [], now),
     shopItems: mergeById(local.shopItems ?? [], remote.shopItems ?? [], now),
+    shared: mergeShared(local.shared, remote.shared),
   };
 }
 
@@ -62,5 +79,7 @@ export function fingerprint(d: SyncData): string {
       .map((x) => `${x.id}:${x.updatedAt}`)
       .sort()
       .join(',');
-  return [d.tasks, ...COLLECTIONS.map((c) => d[c])].map((xs) => part(xs as Versioned[])).join('|');
+  const sh = d.shared;
+  const shared = sh ? `${sh.writeCalendarId}:${sh.syncDateOnly}:${sh.updatedAt}` : '';
+  return [d.tasks, ...COLLECTIONS.map((c) => d[c])].map((xs) => part(xs as Versioned[])).join('|') + '|' + shared;
 }

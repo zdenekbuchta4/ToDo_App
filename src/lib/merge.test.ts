@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { changedAgainst, fingerprint, mergeById, mergeData } from './merge';
+import { changedAgainst, fingerprint, mergeById, mergeData, mergeShared } from './merge';
+
+describe('mergeShared (společné nastavení kalendáře)', () => {
+  const a = { writeCalendarId: 'primary', syncDateOnly: false, updatedAt: 0 };
+  const b = { writeCalendarId: 'rodina@group', syncDateOnly: true, updatedAt: 5 };
+  it('vyhrává novější změna, při shodě Disk', () => {
+    expect(mergeShared(a, b)).toBe(b);
+    expect(mergeShared(b, a)).toBe(b);
+    expect(mergeShared({ ...a, updatedAt: 5 }, b)).toBe(b);
+    expect(mergeShared(a, undefined)).toBe(a);
+  });
+  it('změna nastavení změní otisk, takže se data nahrají', () => {
+    const d = { version: 1 as const, tasks: [], projects: [], photos: [] };
+    expect(fingerprint({ ...d, shared: a })).not.toBe(fingerprint({ ...d, shared: b }));
+    expect(mergeData({ ...d, shared: a }, { ...d, shared: b }).shared).toBe(b);
+  });
+});
 
 const rec = (id: string, updatedAt: number, extra: Record<string, unknown> = {}): any => ({ id, updatedAt, ...extra });
 

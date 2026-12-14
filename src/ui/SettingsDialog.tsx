@@ -164,6 +164,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               <input type="checkbox" checked={s.syncDateOnly} onChange={(e) => saveSettings({ syncDateOnly: e.target.checked })} />
               zapisovat i úkoly bez času (jako celodenní)
             </label>
+            <small className="muted">Tyto dvě volby platí pro všechna vaše zařízení (synchronizují se přes Disk).</small>
             {calendars.length > 0 && (
               <div className="stack">
                 <span>Zobrazovat v přehledu</span>

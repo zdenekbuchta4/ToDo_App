@@ -257,7 +257,7 @@ export const HELP: HelpSection[] = [
         ],
       },
       {
-        p: 'Přihlášení se dělá na každém zařízení zvlášť, stejně jako výběr kalendářů. Data se ukládají do skryté složky aplikace na vašem Google Disku. Úkoly s časem se zapisují do zvoleného kalendáře. Když událost v kalendáři přesunete, změní se i termín úkolu. Události z vybraných kalendářů se zobrazují v přehledech Dnes a Nadcházející.',
+        p: 'Přihlášení se dělá na každém zařízení zvlášť, stejně jako výběr kalendářů zobrazovaných v přehledech. Data se ukládají do skryté složky aplikace na vašem Google Disku. Úkoly s časem se zapisují do zvoleného kalendáře; tato volba a volba zapisovat i úkoly bez času platí pro všechna zařízení. Úkol jen s datem se do kalendáře zapíše jako celodenní, až když tuto volbu zapnete. Když událost v kalendáři přesunete, změní se i termín úkolu. Události z vybraných kalendářů se zobrazují v přehledech Dnes a Nadcházející.',
       },
       {
         list: [

@@ -36,7 +36,9 @@ $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";"
 - Každá nová adresa musí být v *Authorized JavaScript origins* OAuth klienta v Google Cloud. Zapisuje se bez
   lomítka na konci. Jinak přihlášení skončí chybou `origin_mismatch`.
 - Nastavení (Client ID, přihlášení, vybrané kalendáře) je v `localStorage`. Platí tedy pro každé zařízení a každou
-  adresu zvlášť a přes Disk se nesynchronizuje.
+  adresu zvlášť. Výjimkou jsou `SHARED_KEYS` v `settings.ts` (cílový kalendář `writeCalendarId` a `syncDateOnly`):
+  jdou v `data.json` jako `shared` s `sharedAt` (LWW, při shodě vyhrává Disk, `mergeShared`), aby všechna zařízení
+  zapisovala úkoly do stejného kalendáře.
 - `localhost:5173` a Netlify mají oddělená data. Uživatel teď používá jen Netlify verzi.
 - Když je účet připojený, Nastavení pole Client ID skrývá. Hodnota je v `localStorage['ukoly.settings']`
   (`googleClientId`).
