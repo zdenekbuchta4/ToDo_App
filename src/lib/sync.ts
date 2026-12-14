@@ -115,15 +115,31 @@ async function downloadMissingPhotos(): Promise<void> {
   }
 }
 
-async function syncCalendar(): Promise<void> {
+/** Zápis úkolů do Kalendáře. Chyba u jednoho úkolu nezastaví ostatní ani synchronizaci dat; vrací popis chyb. */
+async function syncCalendar(): Promise<string[]> {
+  const errors: string[] = [];
+  const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
   const tasks = await db.tasks.toArray();
   for (const t of tasks) {
     if (!needsCalendarPush(t)) continue;
-    const patch = await pushTaskToCalendar(t);
-    const cur = await db.tasks.get(t.id);
-    if (cur && cur.updatedAt === t.updatedAt) await db.tasks.update(t.id, { ...patch, updatedAt: Date.now() });
+    try {
+      const patch = await pushTaskToCalendar(t);
+      const cur = await db.tasks.get(t.id);
+      if (cur && cur.updatedAt === t.updatedAt) await db.tasks.update(t.id, { ...patch, updatedAt: Date.now() });
+    } catch (e) {
+      if (e instanceof AuthExpiredError || !navigator.onLine) throw e;
+      console.error('Zápis do Kalendáře selhal', t.title, e);
+      errors.push(`„${t.title}“: ${describe(e)}`);
+    }
   }
-  await pullCalendarChanges();
+  try {
+    await pullCalendarChanges();
+  } catch (e) {
+    if (e instanceof AuthExpiredError || !navigator.onLine) throw e;
+    console.error('Načtení změn z Kalendáře selhalo', e);
+    errors.push(`načtení změn: ${describe(e)}`);
+  }
+  return errors;
 }
 
 async function runSync(): Promise<void> {
@@ -139,7 +155,7 @@ async function runSync(): Promise<void> {
     const local = await snapshot();
     await applyMerged(local, mergeData(local, remote));
 
-    await syncCalendar();
+    const calErrors = await syncCalendar();
 
     const final = await snapshot();
     if (!remote || fingerprint(final) !== fingerprint(remote)) {
@@ -152,7 +168,10 @@ async function runSync(): Promise<void> {
     await downloadMissingPhotos();
     const at = Date.now();
     await setMeta('lastSync', at);
-    setState({ kind: 'idle', at });
+    if (calErrors.length) {
+      const more = calErrors.length > 1 ? ` (a další: ${calErrors.length - 1})` : '';
+      setState({ kind: 'error', message: `Kalendář – ${calErrors[0]}${more}` });
+    } else setState({ kind: 'idle', at });
   } catch (e) {
     if (e instanceof AuthExpiredError) setState({ kind: 'needs-auth' });
     else if (!navigator.onLine) setState({ kind: 'offline' });

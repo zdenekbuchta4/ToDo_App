@@ -94,7 +94,20 @@ async function deleteEvent(calendarId: string, eventId: string): Promise<void> {
   const res = await gfetch(`${API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`, {
     method: 'DELETE',
   });
-  if (!res.ok && res.status !== 404 && res.status !== 410) throw new Error(`Smazání události selhalo (${res.status})`);
+  // 400 = neplatné id (např. kalendář z jiného účtu) – stará událost tam tedy není, není co mazat
+  if (!res.ok && res.status !== 400 && res.status !== 404 && res.status !== 410) {
+    throw new GoogleApiError(res.status, `Smazání události selhalo (${res.status}${await errorDetail(res)})`);
+  }
+}
+
+/** Text chyby z odpovědi Google API (pro přesnou hlášku). */
+async function errorDetail(res: Response): Promise<string> {
+  try {
+    const msg = (await res.json())?.error?.message;
+    return msg ? `: ${msg}` : '';
+  } catch {
+    return '';
+  }
 }
 
 /** Zapíše / aktualizuje / smaže událost podle stavu úkolu. Vrací změny, které se mají uložit do úkolu. */
@@ -117,8 +130,9 @@ export async function pushTaskToCalendar(t: Task): Promise<Partial<Task>> {
 
   if (eventId) {
     const res = await gfetch(`${API}/calendars/${cal}/events/${encodeURIComponent(eventId)}`, { method: 'PATCH', headers, body });
-    if (res.status === 404 || res.status === 410) eventId = undefined;
-    else if (!res.ok) throw new Error(`Úprava události selhala (${res.status})`);
+    // 400/404/410: událost s tímto id v cílovém kalendáři není (smazaná nebo z jiného kalendáře) → založit novou
+    if (res.status === 400 || res.status === 404 || res.status === 410) eventId = undefined;
+    else if (!res.ok) throw new GoogleApiError(res.status, `Úprava události selhala (${res.status}${await errorDetail(res)})`);
     else {
       const ev = await res.json();
       if (ev.status === 'cancelled') eventId = undefined;
@@ -228,9 +242,15 @@ export async function refreshEvents(daysBack = 1, minDaysAhead = 30): Promise<vo
     do {
       const q = new URLSearchParams({ timeMin, timeMax, singleEvents: 'true', orderBy: 'startTime', maxResults: '250' });
       if (pageToken) q.set('pageToken', pageToken);
-      const res = await gjson<{ items: any[]; nextPageToken?: string }>(
-        `${API}/calendars/${encodeURIComponent(calendarId)}/events?${q}`,
-      );
+      let res: { items: any[]; nextPageToken?: string };
+      try {
+        res = await gjson(`${API}/calendars/${encodeURIComponent(calendarId)}/events?${q}`);
+      } catch (e) {
+        // kalendář, který už není dostupný, nesmí zablokovat ostatní
+        if (!(e instanceof GoogleApiError) || ![400, 403, 404].includes(e.status)) throw e;
+        console.warn('Kalendář nejde načíst', calendarId, e);
+        break;
+      }
       for (const ev of res.items) {
         if (ev.status === 'cancelled') continue;
         const allDay = !!ev.start?.date;
